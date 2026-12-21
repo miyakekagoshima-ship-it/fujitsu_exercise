@@ -28,9 +28,6 @@
       line-height: 1.5;
       padding-bottom: 40px;
     }
-    body.no-scroll {
-      overflow: hidden;
-    }
     .container {
       max-width: 560px;
       margin: 0 auto;
@@ -292,9 +289,10 @@
       font-size: 13px;
       color: #374151;
       background: #f3f4f6;
-      padding: 8px 10px;
+      padding: 10px 12px;
       border-radius: 8px;
-      text-align: center;
+      text-align: left;
+      line-height: 1.6;
       font-weight: 600;
     }
     .video-status {
@@ -649,7 +647,7 @@
         <h2 id="detail-title" style="font-size:21px;margin:6px 0 8px;"></h2>
         <div id="detail-desc" class="detail-desc-box"></div>
 
-        <!-- YouTube動画（標準全画面対応 ＋ 裏側で早送り・倍速監視） -->
+        <!-- YouTube動画（標準全画面対応 ＋ 厳格スキップ巻き戻し監視） -->
         <div id="detail-video-stage" class="video-stage hidden">
           <div id="detail-video-wrap" class="video-wrap">
             <div id="yt-player-host"></div>
@@ -666,7 +664,6 @@
             ② 大きく見るには、右側に出る<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#6b7280;color:#fff;vertical-align:middle;margin:0 3px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="12 5 5 5 5 12"></polyline><polyline points="12 19 19 19 19 12"></polyline><line x1="5" y1="5" x2="19" y2="19"></line></svg></span>（両矢印）を押して、スマホを横向きにしてください<br>
             <span style="font-size:11px;color:#6b7280;font-weight:500;">※機種によっては「⛶」マークの場合があります</span>
           </div>
-
         </div>
 
         <div id="detail-video-status" class="video-status waiting hidden">
@@ -793,8 +790,11 @@
       selectedMenu: null,
       videoEnded: false,
       isPlaying: false,
-      lastWallMs: 0,
-      maxWatchedTime: 0,
+      lastTickMs: 0,
+      lastSafeTime: 0,      // スキップ直前の正常な再生位置
+      maxWatchedTime: 0,    // 視聴済み最大到達位置
+      rewindTarget: null,   // 巻き戻しリトライ用の目標位置
+      lastRewindMs: 0,
       videoDuration: 0,
       reportMethod: '',
       selectedBorg: null,
@@ -925,7 +925,7 @@
     }
 
     // ==================================================
-    // 詳細画面・YouTube完全全画面対応＆スキップ防止監視
+    // 詳細画面・YouTube厳格スキップ巻き戻し制御
     // ==================================================
     function openDetail(menu) {
       if (state.data && state.data.todayDone && state.data.todayDone[menu.categoryId]) {
@@ -938,8 +938,11 @@
       state.selectedMenu = menu;
       state.videoEnded = false;
       state.isPlaying = false;
-      state.lastWallMs = Date.now();
+      state.lastTickMs = 0;
+      state.lastSafeTime = 0;
       state.maxWatchedTime = 0;
+      state.rewindTarget = null;
+      state.lastRewindMs = 0;
       state.videoDuration = 0;
       state.selectedBorg = null;
       state.selectedStability = null;
@@ -1000,9 +1003,9 @@
       ytPlayer = new YT.Player('yt-player-host', {
         videoId: videoId,
         playerVars: {
-          controls: 1,       // YouTube標準の全画面ボタン（OS完全全画面）を有効化
-          fs: 1,             // 全画面許可
-          disablekb: 1,      // キーボード早送り無効
+          controls: 1,
+          fs: 1,
+          disablekb: 1,
           rel: 0,
           playsinline: 1,
           modestbranding: 1,
@@ -1032,37 +1035,63 @@
 
     function onPlayerStateChange(event) {
       const s = event.data;
+      const current = getSafeCurrentTime();
 
       if (s === 1) { // PLAYING
-        // 一時停止中や開始直後のスキップを先に判定
-        enforceNoSkip(false);
+        // 巻き戻し待ち中、または停止・読み込み中のスキップを経過時間0で厳格チェック
+        if (!state.videoEnded) {
+          const checkBase = (state.rewindTarget !== null) ? state.rewindTarget : state.lastSafeTime;
+          if (current > checkBase + 1.2) {
+            triggerRewind(checkBase, true);
+            startVideoMonitor();
+            return;
+          }
+          // 目標位置付近まで戻れたので巻き戻し完了
+          if (state.rewindTarget !== null) {
+            state.rewindTarget = null;
+          }
+          state.lastSafeTime = current;
+          if (current > state.maxWatchedTime) {
+            state.maxWatchedTime = current;
+          }
+          updateVideoProgressUI(state.maxWatchedTime, state.videoDuration);
+        }
+
         state.isPlaying = true;
-        state.lastWallMs = Date.now();
+        state.lastTickMs = Date.now();
         startVideoMonitor();
-      } else if (s === 2) { // PAUSED
-        enforceNoSkip(true);
+      } else if (s === 2 || s === 3) { // PAUSED or BUFFERING
+        // 停止・読み込み中は経過時間を一切加算しない
         state.isPlaying = false;
         stopVideoMonitor();
-      } else if (s === 3) { // BUFFERING
-        enforceNoSkip(state.isPlaying);
+
+        if (!state.videoEnded) {
+          const checkBase = (state.rewindTarget !== null) ? state.rewindTarget : state.lastSafeTime;
+          if (current > checkBase + 1.2) {
+            // スキップ直後のバッファリング／停止を検知して巻き戻し予約
+            triggerRewind(checkBase, false);
+          } else if (state.rewindTarget === null && current < state.lastSafeTime) {
+            // 後ろへの巻き戻し操作は許可し、そこを新たな基準位置にする
+            state.lastSafeTime = current;
+          }
+        }
       } else if (s === 0) { // ENDED
-        const finalElapsed = state.isPlaying ? Math.max(0, (Date.now() - state.lastWallMs) / 1000) : 0;
+        const finalElapsed = state.isPlaying ? Math.max(0, (Date.now() - state.lastTickMs) / 1000) : 0;
         state.isPlaying = false;
         stopVideoMonitor();
 
-        const duration = (ytPlayer && typeof ytPlayer.getDuration === 'function')
-          ? (ytPlayer.getDuration() || state.videoDuration)
-          : state.videoDuration;
+        const duration = getSafeDuration();
+        if (duration > 0) state.videoDuration = duration;
 
-        // 末尾へのスキップによる偽の完了をブロック
+        // 末尾へスキップされた場合は元の位置へ戻して再生継続
         if (!state.videoEnded && duration > 0 && (state.maxWatchedTime + finalElapsed) < duration - 3.5) {
-          ytPlayer.seekTo(state.maxWatchedTime, true);
-          ytPlayer.playVideo();
-          showToast('早送り・スキップはできません。最後まで視聴してください');
+          triggerRewind(state.lastSafeTime, true);
           return;
         }
 
+        state.rewindTarget = null;
         state.videoEnded = true;
+        state.lastSafeTime = duration || state.lastSafeTime;
         state.maxWatchedTime = duration || state.maxWatchedTime;
         state.reportMethod = '動画視聴';
         updateVideoProgressUI(state.maxWatchedTime, state.maxWatchedTime);
@@ -1078,7 +1107,7 @@
 
     function startVideoMonitor() {
       stopVideoMonitor();
-      videoMonitorTimer = setInterval(() => enforceNoSkip(true), 300);
+      videoMonitorTimer = setInterval(monitorPlayingProgress, 200);
     }
 
     function stopVideoMonitor() {
@@ -1088,8 +1117,15 @@
       }
     }
 
-    function enforceNoSkip(countElapsed) {
-      if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+    function monitorPlayingProgress() {
+      if (!ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
+
+      // 実際にPLAYING(1)状態のときだけ監視・更新する（BUFFERING中の誤進行を完全防止）
+      const playerState = ytPlayer.getPlayerState();
+      if (playerState !== 1) {
+        state.isPlaying = false;
+        return;
+      }
 
       // 倍速再生を強制的に1倍速へ戻す
       if (typeof ytPlayer.getPlaybackRate === 'function' && ytPlayer.getPlaybackRate() !== 1) {
@@ -1098,30 +1134,72 @@
       }
 
       const nowMs = Date.now();
-      const elapsedSec = (countElapsed && state.isPlaying)
-        ? Math.max(0, (nowMs - state.lastWallMs) / 1000)
-        : 0;
-      if (countElapsed) {
-        state.lastWallMs = nowMs;
-      }
+      const elapsedSec = state.lastTickMs > 0 ? Math.max(0, (nowMs - state.lastTickMs) / 1000) : 0;
+      state.lastTickMs = nowMs;
 
-      const current = ytPlayer.getCurrentTime() || 0;
-      const duration = (typeof ytPlayer.getDuration === 'function') ? (ytPlayer.getDuration() || 0) : 0;
+      const current = getSafeCurrentTime();
+      const duration = getSafeDuration();
       if (duration > 0) state.videoDuration = duration;
 
-      // 経過時間以上に先へスキップされた場合は強制的に元の位置へ戻す
-      const allowedMax = state.maxWatchedTime + elapsedSec + 2.5;
-      if (!state.videoEnded && current > allowedMax) {
-        ytPlayer.seekTo(state.maxWatchedTime, true);
-        showToast('早送り・スキップはできません');
-        updateVideoProgressUI(state.maxWatchedTime, state.videoDuration);
+      if (state.videoEnded) return;
+
+      // 巻き戻しリトライ監視：まだスキップ先に残っていれば再度元の位置へ戻す
+      if (state.rewindTarget !== null) {
+        if (current > state.rewindTarget + 1.2) {
+          triggerRewind(state.rewindTarget, true);
+          return;
+        }
+        // 元の位置に戻れたので通常監視へ復帰
+        state.rewindTarget = null;
+        state.lastSafeTime = current;
         return;
       }
 
+      // 通常の1倍速進行なら current <= lastSafeTime + elapsedSec + 1.2 に収まる
+      const allowedMax = state.lastSafeTime + elapsedSec + 1.2;
+      if (current > allowedMax) {
+        triggerRewind(state.lastSafeTime, true);
+        return;
+      }
+
+      // 正常進行（または後ろへの巻き戻し）
+      state.lastSafeTime = current;
       if (current > state.maxWatchedTime) {
         state.maxWatchedTime = current;
       }
       updateVideoProgressUI(state.maxWatchedTime, state.videoDuration);
+    }
+
+    function triggerRewind(targetSec, resumePlay) {
+      const safeTarget = Math.max(0, Number(targetSec) || 0);
+      state.rewindTarget = safeTarget;
+      state.isPlaying = false;
+
+      const nowMs = Date.now();
+      // 短時間での連続seekToによるフリーズを防止（600ms間隔）
+      if (nowMs - state.lastRewindMs < 600) return;
+      state.lastRewindMs = nowMs;
+
+      if (ytPlayer && typeof ytPlayer.seekTo === 'function') {
+        ytPlayer.seekTo(safeTarget, true);
+        if (resumePlay && typeof ytPlayer.playVideo === 'function') {
+          ytPlayer.playVideo();
+        }
+      }
+      showToast('早送り・スキップはできません（元の位置に戻しました）');
+      updateVideoProgressUI(state.maxWatchedTime, state.videoDuration);
+    }
+
+    function getSafeCurrentTime() {
+      if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return 0;
+      const t = ytPlayer.getCurrentTime();
+      return (typeof t === 'number' && !isNaN(t)) ? t : 0;
+    }
+
+    function getSafeDuration() {
+      if (!ytPlayer || typeof ytPlayer.getDuration !== 'function') return 0;
+      const d = ytPlayer.getDuration();
+      return (typeof d === 'number' && !isNaN(d)) ? d : 0;
     }
 
     function updateVideoProgressUI(watched, duration) {
@@ -1142,6 +1220,7 @@
       stopVideoMonitor();
       pendingVideoId = null;
       state.isPlaying = false;
+      state.rewindTarget = null;
       if (ytPlayer) {
         try { ytPlayer.destroy(); } catch (e) {}
         ytPlayer = null;
@@ -1238,13 +1317,11 @@
     // イベント設定・API送信
     // ==================================================
     function bindEvents() {
-      // 更新ボタン
       document.getElementById('btn-refresh').addEventListener('click', async () => {
         await loadUserData();
         showToast('最新状態を読み込みました');
       });
 
-      // 初回登録
       document.getElementById('btn-register').addEventListener('click', async () => {
         const memberId = document.getElementById('input-member-id').value.trim();
         if (!memberId) {
@@ -1276,14 +1353,12 @@
         }
       });
 
-      // 戻るボタン
       document.getElementById('btn-back').addEventListener('click', () => {
         destroyYouTubePlayer();
         showView('home');
         window.scrollTo(0, 0);
       });
 
-      // 実施方法の切替
       document.getElementById('btn-method-video').addEventListener('click', () => {
         if (!state.videoEnded) return;
         state.reportMethod = '動画視聴';
@@ -1297,7 +1372,6 @@
         hideError('detail-error');
       });
 
-      // バランス安定達成度の選択
       document.querySelectorAll('[data-stability]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.selectedStability = Number(btn.dataset.stability);
@@ -1307,7 +1381,6 @@
         });
       });
 
-      // 実施完了報告
       document.getElementById('btn-submit-log').addEventListener('click', async () => {
         const menu = state.selectedMenu;
         if (!menu) return;
@@ -1362,14 +1435,12 @@
         }
       });
 
-      // 完了画面 → 一覧へ戻る
       document.getElementById('btn-complete-home').addEventListener('click', () => {
         renderHome();
         showView('home');
         window.scrollTo(0, 0);
       });
 
-      // 完了画面 → LINEトークへ戻る
       document.getElementById('btn-complete-close').addEventListener('click', () => {
         if (liff.isInClient()) {
           liff.closeWindow();
