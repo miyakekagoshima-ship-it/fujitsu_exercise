@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>今日の体操・実施報告</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
@@ -242,9 +242,9 @@
       white-space: pre-line;
     }
 
-    /* 動画プレイヤー＆スキップ不可・全画面対応ステージ */
+    /* 動画プレイヤー */
     .video-stage {
-      margin: 14px 0 10px;
+      margin: 14px 0 8px;
     }
     .video-wrap {
       position: relative;
@@ -254,7 +254,6 @@
       overflow: hidden;
       border-radius: 10px;
       background: #000;
-      margin-bottom: 8px;
     }
     .video-wrap iframe,
     .video-wrap > div {
@@ -263,19 +262,23 @@
       width: 100%; height: 100%;
       border: 0;
     }
-    .video-controls-box {
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+    .video-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--sub);
+      font-weight: 700;
     }
     .video-progress-track {
       width: 100%;
-      height: 10px;
+      height: 8px;
       background: #e5e7eb;
       border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 6px;
+      margin-top: 6px;
       pointer-events: none;
     }
     .video-progress-fill {
@@ -284,89 +287,22 @@
       background: #2563eb;
       transition: width 0.25s linear;
     }
-    .video-time-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .video-fs-tip {
+      margin-top: 8px;
       font-size: 13px;
-      color: var(--sub);
-      font-weight: 700;
-      margin-bottom: 8px;
+      color: #374151;
+      background: #f3f4f6;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 600;
     }
-    .video-btn-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-    .video-ctrl-btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 700;
-      padding: 10px 4px;
-      border-radius: 10px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .video-ctrl-btn.primary {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #fff;
-    }
-
-    /* 全画面表示時のレイアウト（標準Fullscreen / iPhone擬似全画面共通） */
-    .video-stage.is-fullscreen,
-    .video-stage:fullscreen,
-    .video-stage:-webkit-full-screen {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      margin: 0;
-      padding: 12px;
-      background: #000;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    .video-stage.is-fullscreen .video-wrap,
-    .video-stage:fullscreen .video-wrap,
-    .video-stage:-webkit-full-screen .video-wrap {
-      flex: 1 1 auto;
-      padding-bottom: 0;
-      height: auto;
-      min-height: 0;
-      border-radius: 0;
-      margin-bottom: 10px;
-    }
-    .video-stage.is-fullscreen .video-controls-box,
-    .video-stage:fullscreen .video-controls-box,
-    .video-stage:-webkit-full-screen .video-controls-box {
-      flex-shrink: 0;
-      background: #111827;
-      border-color: #374151;
-    }
-    .video-stage.is-fullscreen .video-time-row,
-    .video-stage:fullscreen .video-time-row,
-    .video-stage:-webkit-full-screen .video-time-row {
-      color: #e5e7eb;
-    }
-    .video-stage.is-fullscreen .video-ctrl-btn:not(.primary),
-    .video-stage:fullscreen .video-ctrl-btn:not(.primary),
-    .video-stage:-webkit-full-screen .video-ctrl-btn:not(.primary) {
-      background: #1f2937;
-      border-color: #4b5563;
-      color: #fff;
-    }
-
     .video-status {
       font-size: 14px;
       font-weight: 700;
       padding: 10px 12px;
       border-radius: 8px;
-      margin-bottom: 12px;
+      margin: 10px 0 12px;
       text-align: center;
     }
     .video-status.waiting {
@@ -713,24 +649,20 @@
         <h2 id="detail-title" style="font-size:21px;margin:6px 0 8px;"></h2>
         <div id="detail-desc" class="detail-desc-box"></div>
 
-        <!-- YouTube動画＆スキップ不可・全画面対応ステージ -->
+        <!-- YouTube動画（標準全画面対応 ＋ 裏側で早送り・倍速監視） -->
         <div id="detail-video-stage" class="video-stage hidden">
           <div id="detail-video-wrap" class="video-wrap">
             <div id="yt-player-host"></div>
           </div>
-          <div id="detail-video-controls" class="video-controls-box">
-            <div class="video-progress-track">
-              <div id="video-progress-fill" class="video-progress-fill"></div>
-            </div>
-            <div class="video-time-row">
-              <span>早送り・スキップ不可</span>
-              <span id="video-time-text">0:00 / --:--</span>
-            </div>
-            <div class="video-btn-row">
-              <button type="button" id="btn-video-toggle" class="video-ctrl-btn primary">▶ 再生</button>
-              <button type="button" id="btn-video-restart" class="video-ctrl-btn">↺ 最初から</button>
-              <button type="button" id="btn-video-fullscreen" class="video-ctrl-btn">⛶ 全画面</button>
-            </div>
+          <div class="video-progress-track">
+            <div id="video-progress-fill" class="video-progress-fill"></div>
+          </div>
+          <div class="video-meta-bar">
+            <span>早送り・倍速不可</span>
+            <span id="video-time-text">視聴済み 0:00 / --:--</span>
+          </div>
+          <div class="video-fs-tip">
+            ⛶ 大きく見るには、動画再生後に右下の<strong>「⛶（全画面）」</strong>を押してスマホを横向きにしてください
           </div>
         </div>
 
@@ -858,7 +790,7 @@
       selectedMenu: null,
       videoEnded: false,
       isPlaying: false,
-      isFullscreen: false,
+      lastWallMs: 0,
       maxWatchedTime: 0,
       videoDuration: 0,
       reportMethod: '',
@@ -990,7 +922,7 @@
     }
 
     // ==================================================
-    // 詳細画面・YouTubeスキップ防止＆全画面制御
+    // 詳細画面・YouTube完全全画面対応＆スキップ防止監視
     // ==================================================
     function openDetail(menu) {
       if (state.data && state.data.todayDone && state.data.todayDone[menu.categoryId]) {
@@ -1003,7 +935,7 @@
       state.selectedMenu = menu;
       state.videoEnded = false;
       state.isPlaying = false;
-      state.isFullscreen = false;
+      state.lastWallMs = Date.now();
       state.maxWatchedTime = 0;
       state.videoDuration = 0;
       state.selectedBorg = null;
@@ -1029,8 +961,6 @@
         methodSec.classList.remove('hidden');
 
         updateVideoProgressUI(0, 0);
-        updatePlayToggleBtn();
-        updateFullscreenBtn();
         updateMethodButtons();
 
         if (ytApiReady) {
@@ -1067,9 +997,9 @@
       ytPlayer = new YT.Player('yt-player-host', {
         videoId: videoId,
         playerVars: {
-          controls: 0,       // シークバー・倍速メニューを非表示
+          controls: 1,       // YouTube標準の全画面ボタン（OS完全全画面）を有効化
+          fs: 1,             // 全画面許可
           disablekb: 1,      // キーボード早送り無効
-          fs: 1,             // 全画面許可属性を有効化
           rel: 0,
           playsinline: 1,
           modestbranding: 1,
@@ -1083,6 +1013,15 @@
     }
 
     function onPlayerReady(event) {
+      try {
+        const iframe = event.target.getIframe();
+        if (iframe) {
+          iframe.setAttribute('allowfullscreen', '');
+          iframe.setAttribute('webkitallowfullscreen', '');
+          iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen');
+        }
+      } catch (e) {}
+
       const dur = (typeof event.target.getDuration === 'function') ? (event.target.getDuration() || 0) : 0;
       state.videoDuration = dur;
       updateVideoProgressUI(0, dur);
@@ -1092,27 +1031,28 @@
       const s = event.data;
 
       if (s === 1) { // PLAYING
+        // 一時停止中や開始直後のスキップを先に判定
+        enforceNoSkip(false);
         state.isPlaying = true;
-        updatePlayToggleBtn();
-        enforceNoSkip();
+        state.lastWallMs = Date.now();
         startVideoMonitor();
       } else if (s === 2) { // PAUSED
+        enforceNoSkip(true);
         state.isPlaying = false;
-        updatePlayToggleBtn();
-        enforceNoSkip();
         stopVideoMonitor();
       } else if (s === 3) { // BUFFERING
-        enforceNoSkip();
+        enforceNoSkip(state.isPlaying);
       } else if (s === 0) { // ENDED
+        const finalElapsed = state.isPlaying ? Math.max(0, (Date.now() - state.lastWallMs) / 1000) : 0;
         state.isPlaying = false;
-        updatePlayToggleBtn();
         stopVideoMonitor();
 
         const duration = (ytPlayer && typeof ytPlayer.getDuration === 'function')
           ? (ytPlayer.getDuration() || state.videoDuration)
           : state.videoDuration;
 
-        if (!state.videoEnded && duration > 0 && state.maxWatchedTime < duration - 3) {
+        // 末尾へのスキップによる偽の完了をブロック
+        if (!state.videoEnded && duration > 0 && (state.maxWatchedTime + finalElapsed) < duration - 3.5) {
           ytPlayer.seekTo(state.maxWatchedTime, true);
           ytPlayer.playVideo();
           showToast('早送り・スキップはできません。最後まで視聴してください');
@@ -1125,9 +1065,6 @@
         updateVideoProgressUI(state.maxWatchedTime, state.maxWatchedTime);
         updateMethodButtons();
 
-        // 視聴完了時に全画面中なら自動で解除して報告画面へ戻す
-        exitVideoFullscreen();
-
         const videoStatus = document.getElementById('detail-video-status');
         videoStatus.className = 'video-status completed';
         videoStatus.textContent = '✅ 動画の視聴が完了しました！「動画を見て実施」が選択されました';
@@ -1136,84 +1073,9 @@
       }
     }
 
-    function toggleVideoFullscreen() {
-      if (state.isFullscreen) {
-        exitVideoFullscreen();
-        return;
-      }
-
-      const stage = document.getElementById('detail-video-stage');
-      if (!stage) return;
-
-      const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
-      if (typeof req === 'function') {
-        try {
-          const result = req.call(stage);
-          if (result && typeof result.catch === 'function') {
-            result.then(() => {
-              state.isFullscreen = true;
-              updateFullscreenBtn();
-            }).catch(() => {
-              enterPseudoFullscreen();
-            });
-            return;
-          }
-          state.isFullscreen = true;
-          updateFullscreenBtn();
-          return;
-        } catch (e) {
-          enterPseudoFullscreen();
-          return;
-        }
-      }
-      enterPseudoFullscreen();
-    }
-
-    function enterPseudoFullscreen() {
-      const stage = document.getElementById('detail-video-stage');
-      if (!stage) return;
-      stage.classList.add('is-fullscreen');
-      document.body.classList.add('no-scroll');
-      state.isFullscreen = true;
-      updateFullscreenBtn();
-    }
-
-    function exitVideoFullscreen() {
-      const stage = document.getElementById('detail-video-stage');
-      if (stage) stage.classList.remove('is-fullscreen');
-      document.body.classList.remove('no-scroll');
-
-      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-      if (fsEl) {
-        const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
-        if (typeof exitFn === 'function') {
-          try { exitFn.call(document); } catch (e) {}
-        }
-      }
-      state.isFullscreen = false;
-      updateFullscreenBtn();
-    }
-
-    function handleNativeFullscreenChange() {
-      const stage = document.getElementById('detail-video-stage');
-      const nativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      const pseudoFs = !!(stage && stage.classList.contains('is-fullscreen'));
-      state.isFullscreen = nativeFs || pseudoFs;
-      if (!state.isFullscreen) {
-        document.body.classList.remove('no-scroll');
-      }
-      updateFullscreenBtn();
-    }
-
-    function updateFullscreenBtn() {
-      const btn = document.getElementById('btn-video-fullscreen');
-      if (!btn) return;
-      btn.textContent = state.isFullscreen ? '✕ 閉じる' : '⛶ 全画面';
-    }
-
     function startVideoMonitor() {
       stopVideoMonitor();
-      videoMonitorTimer = setInterval(enforceNoSkip, 400);
+      videoMonitorTimer = setInterval(() => enforceNoSkip(true), 300);
     }
 
     function stopVideoMonitor() {
@@ -1223,19 +1085,30 @@
       }
     }
 
-    function enforceNoSkip() {
+    function enforceNoSkip(countElapsed) {
       if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
 
+      // 倍速再生を強制的に1倍速へ戻す
       if (typeof ytPlayer.getPlaybackRate === 'function' && ytPlayer.getPlaybackRate() !== 1) {
         ytPlayer.setPlaybackRate(1);
         showToast('倍速再生はできません');
+      }
+
+      const nowMs = Date.now();
+      const elapsedSec = (countElapsed && state.isPlaying)
+        ? Math.max(0, (nowMs - state.lastWallMs) / 1000)
+        : 0;
+      if (countElapsed) {
+        state.lastWallMs = nowMs;
       }
 
       const current = ytPlayer.getCurrentTime() || 0;
       const duration = (typeof ytPlayer.getDuration === 'function') ? (ytPlayer.getDuration() || 0) : 0;
       if (duration > 0) state.videoDuration = duration;
 
-      if (!state.videoEnded && current > state.maxWatchedTime + 2.0) {
+      // 経過時間以上に先へスキップされた場合は強制的に元の位置へ戻す
+      const allowedMax = state.maxWatchedTime + elapsedSec + 2.5;
+      if (!state.videoEnded && current > allowedMax) {
         ytPlayer.seekTo(state.maxWatchedTime, true);
         showToast('早送り・スキップはできません');
         updateVideoProgressUI(state.maxWatchedTime, state.videoDuration);
@@ -1245,20 +1118,14 @@
       if (current > state.maxWatchedTime) {
         state.maxWatchedTime = current;
       }
-      updateVideoProgressUI(current, state.videoDuration);
+      updateVideoProgressUI(state.maxWatchedTime, state.videoDuration);
     }
 
-    function updateVideoProgressUI(current, duration) {
-      const pct = (duration > 0) ? Math.min(100, (current / duration) * 100) : 0;
+    function updateVideoProgressUI(watched, duration) {
+      const pct = (duration > 0) ? Math.min(100, (watched / duration) * 100) : 0;
       document.getElementById('video-progress-fill').style.width = `${pct}%`;
       document.getElementById('video-time-text').textContent =
-        `${formatSec(current)} / ${duration > 0 ? formatSec(duration) : '--:--'}`;
-    }
-
-    function updatePlayToggleBtn() {
-      const btn = document.getElementById('btn-video-toggle');
-      if (!btn) return;
-      btn.textContent = state.isPlaying ? '⏸ 停止' : '▶ 再生';
+        `視聴済み ${formatSec(watched)} / ${duration > 0 ? formatSec(duration) : '--:--'}`;
     }
 
     function formatSec(sec) {
@@ -1270,7 +1137,6 @@
 
     function destroyYouTubePlayer() {
       stopVideoMonitor();
-      exitVideoFullscreen();
       pendingVideoId = null;
       state.isPlaying = false;
       if (ytPlayer) {
@@ -1369,35 +1235,10 @@
     // イベント設定・API送信
     // ==================================================
     function bindEvents() {
-      document.addEventListener('fullscreenchange', handleNativeFullscreenChange);
-      document.addEventListener('webkitfullscreenchange', handleNativeFullscreenChange);
-
       // 更新ボタン
       document.getElementById('btn-refresh').addEventListener('click', async () => {
         await loadUserData();
         showToast('最新状態を読み込みました');
-      });
-
-      // 動画 再生/一時停止ボタン
-      document.getElementById('btn-video-toggle').addEventListener('click', () => {
-        if (!ytPlayer) return;
-        if (state.isPlaying) {
-          ytPlayer.pauseVideo();
-        } else {
-          ytPlayer.playVideo();
-        }
-      });
-
-      // 動画 最初からボタン
-      document.getElementById('btn-video-restart').addEventListener('click', () => {
-        if (!ytPlayer) return;
-        ytPlayer.seekTo(0, true);
-        ytPlayer.playVideo();
-      });
-
-      // 動画 全画面トグルボタン
-      document.getElementById('btn-video-fullscreen').addEventListener('click', () => {
-        toggleVideoFullscreen();
       });
 
       // 初回登録
