@@ -28,6 +28,9 @@
       line-height: 1.5;
       padding-bottom: 40px;
     }
+    body.no-scroll {
+      overflow: hidden;
+    }
     .container {
       max-width: 560px;
       margin: 0 auto;
@@ -49,6 +52,11 @@
       align-items: center;
       gap: 8px;
     }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     .app-title {
       font-size: 20px;
       font-weight: 700;
@@ -61,6 +69,16 @@
       padding: 4px 10px;
       border-radius: 999px;
       font-weight: 700;
+    }
+    .refresh-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
     }
     .progress-bar-wrap {
       margin-top: 12px;
@@ -82,6 +100,24 @@
       display: flex;
       justify-content: space-between;
     }
+    .all-done-banner {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border: 2px solid #34d399;
+      color: #065f46;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .all-done-banner .big {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+    .all-done-banner .small {
+      font-size: 14px;
+      font-weight: 600;
+    }
 
     /* カード一覧 */
     .menu-card {
@@ -99,7 +135,7 @@
       border-color: #a7f3d0;
       background: #f3f7f5;
       cursor: not-allowed;
-      opacity: 0.85;
+      opacity: 0.88;
     }
     .menu-card.done:active { transform: none; }
     .menu-card-head {
@@ -205,6 +241,11 @@
       margin: 12px 0;
       white-space: pre-line;
     }
+
+    /* 動画プレイヤー＆スキップ不可・全画面対応ステージ */
+    .video-stage {
+      margin: 14px 0 10px;
+    }
     .video-wrap {
       position: relative;
       width: 100%;
@@ -213,7 +254,7 @@
       overflow: hidden;
       border-radius: 10px;
       background: #000;
-      margin: 14px 0 8px;
+      margin-bottom: 8px;
     }
     .video-wrap iframe,
     .video-wrap > div {
@@ -222,6 +263,104 @@
       width: 100%; height: 100%;
       border: 0;
     }
+    .video-controls-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .video-progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 6px;
+      pointer-events: none;
+    }
+    .video-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #2563eb;
+      transition: width 0.25s linear;
+    }
+    .video-time-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--sub);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .video-btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .video-ctrl-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .video-ctrl-btn.primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+
+    /* 全画面表示時のレイアウト（標準Fullscreen / iPhone擬似全画面共通） */
+    .video-stage.is-fullscreen,
+    .video-stage:fullscreen,
+    .video-stage:-webkit-full-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      margin: 0;
+      padding: 12px;
+      background: #000;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .video-stage.is-fullscreen .video-wrap,
+    .video-stage:fullscreen .video-wrap,
+    .video-stage:-webkit-full-screen .video-wrap {
+      flex: 1 1 auto;
+      padding-bottom: 0;
+      height: auto;
+      min-height: 0;
+      border-radius: 0;
+      margin-bottom: 10px;
+    }
+    .video-stage.is-fullscreen .video-controls-box,
+    .video-stage:fullscreen .video-controls-box,
+    .video-stage:-webkit-full-screen .video-controls-box {
+      flex-shrink: 0;
+      background: #111827;
+      border-color: #374151;
+    }
+    .video-stage.is-fullscreen .video-time-row,
+    .video-stage:fullscreen .video-time-row,
+    .video-stage:-webkit-full-screen .video-time-row {
+      color: #e5e7eb;
+    }
+    .video-stage.is-fullscreen .video-ctrl-btn:not(.primary),
+    .video-stage:fullscreen .video-ctrl-btn:not(.primary),
+    .video-stage:-webkit-full-screen .video-ctrl-btn:not(.primary) {
+      background: #1f2937;
+      border-color: #4b5563;
+      color: #fff;
+    }
+
     .video-status {
       font-size: 14px;
       font-weight: 700;
@@ -337,7 +476,6 @@
       margin-top: 3px;
       line-height: 1.15;
     }
-    /* きつさ段階の色分け */
     .borg-c1 { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
     .borg-c2 { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
     .borg-c3 { background: #fefce8; color: #854d0e; border-color: #fde047; }
@@ -380,7 +518,41 @@
       margin-top: 2px;
     }
 
-    /* 送信・登録ボタン */
+    /* 報告完了画面 */
+    .complete-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--done-bg);
+      color: var(--primary);
+      font-size: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      border: 3px solid #a7f3d0;
+    }
+    .complete-summary {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      margin: 16px 0;
+      font-size: 15px;
+    }
+    .complete-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .complete-row:last-child { border-bottom: none; }
+    .complete-key { color: var(--sub); font-weight: 600; }
+    .complete-val { font-weight: 700; text-align: right; }
+
+    /* ボタン共通 */
     .primary-btn {
       width: 100%;
       border: none;
@@ -391,12 +563,24 @@
       padding: 16px;
       border-radius: 12px;
       cursor: pointer;
-      margin-top: 20px;
+      margin-top: 16px;
     }
     .primary-btn:hover { background: var(--primary-dark); }
     .primary-btn:disabled {
       background: #9ca3af;
       cursor: not-allowed;
+    }
+    .secondary-btn {
+      width: 100%;
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      padding: 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-top: 10px;
     }
 
     /* フォーム入力 */
@@ -417,10 +601,10 @@
     .center-box {
       background: var(--card);
       border-radius: 14px;
-      padding: 32px 20px;
+      padding: 28px 20px;
       text-align: center;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-      margin-top: 24px;
+      margin-top: 20px;
     }
     .spinner {
       width: 36px;
@@ -451,11 +635,14 @@
       color: #fff;
       padding: 12px 20px;
       border-radius: 999px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       box-shadow: 0 4px 14px rgba(0,0,0,0.25);
-      z-index: 999;
+      z-index: 10000;
       white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   </style>
 </head>
@@ -492,7 +679,10 @@
       <div class="header-card">
         <div class="header-top">
           <h1 class="app-title">今日の体操メニュー</h1>
-          <span id="home-member-id" class="member-badge"></span>
+          <div class="header-right">
+            <span id="home-member-id" class="member-badge"></span>
+            <button id="btn-refresh" class="refresh-btn" type="button">🔄 更新</button>
+          </div>
         </div>
         <div class="progress-bar-wrap">
           <div id="progress-fill" class="progress-bar-fill"></div>
@@ -502,12 +692,19 @@
           <span id="home-progress-label" style="font-weight:700;color:var(--text);"></span>
         </div>
       </div>
+
+      <!-- 全種目完了時の達成バナー -->
+      <div id="home-all-done" class="all-done-banner hidden">
+        <div class="big">🎉 本日の体操をすべて完了しました！</div>
+        <div class="small">お疲れさまでした。また明日も無理のない範囲で取り組みましょう。</div>
+      </div>
+
       <div id="menu-list"></div>
     </div>
 
     <!-- 種目詳細・報告画面 -->
     <div id="view-detail" class="hidden">
-      <button id="btn-back" class="back-btn">← メニュー一覧に戻る</button>
+      <button id="btn-back" class="back-btn" type="button">← メニュー一覧に戻る</button>
       <div class="detail-card">
         <div class="cat-wrap">
           <span id="detail-cat-name" class="cat-name"></span>
@@ -516,10 +713,27 @@
         <h2 id="detail-title" style="font-size:21px;margin:6px 0 8px;"></h2>
         <div id="detail-desc" class="detail-desc-box"></div>
 
-        <!-- YouTube動画（URLがある場合のみ表示） -->
-        <div id="detail-video-wrap" class="video-wrap hidden">
-          <div id="yt-player-host"></div>
+        <!-- YouTube動画＆スキップ不可・全画面対応ステージ -->
+        <div id="detail-video-stage" class="video-stage hidden">
+          <div id="detail-video-wrap" class="video-wrap">
+            <div id="yt-player-host"></div>
+          </div>
+          <div id="detail-video-controls" class="video-controls-box">
+            <div class="video-progress-track">
+              <div id="video-progress-fill" class="video-progress-fill"></div>
+            </div>
+            <div class="video-time-row">
+              <span>早送り・スキップ不可</span>
+              <span id="video-time-text">0:00 / --:--</span>
+            </div>
+            <div class="video-btn-row">
+              <button type="button" id="btn-video-toggle" class="video-ctrl-btn primary">▶ 再生</button>
+              <button type="button" id="btn-video-restart" class="video-ctrl-btn">↺ 最初から</button>
+              <button type="button" id="btn-video-fullscreen" class="video-ctrl-btn">⛶ 全画面</button>
+            </div>
+          </div>
         </div>
+
         <div id="detail-video-status" class="video-status waiting hidden">
           ▶ 動画を最後まで視聴すると「動画を見て実施」が押せます
         </div>
@@ -567,8 +781,25 @@
         </div>
 
         <div id="detail-error" class="error-msg hidden"></div>
-        <button id="btn-submit-log" class="primary-btn">体操完了を報告する</button>
+        <button id="btn-submit-log" class="primary-btn" type="button">体操完了を報告する</button>
       </div>
+    </div>
+
+    <!-- 報告完了画面 -->
+    <div id="view-complete" class="center-box hidden">
+      <div class="complete-icon">✓</div>
+      <h2 id="complete-heading" style="margin:0 0 6px;font-size:22px;">報告が完了しました！</h2>
+      <p id="complete-subtext" style="margin:0;font-size:15px;color:var(--sub);"></p>
+
+      <div id="complete-all-box" class="all-done-banner hidden" style="margin-top:16px;margin-bottom:0;">
+        <div class="big">🎉 本日の全種目を達成しました！</div>
+        <div class="small">素晴らしい継続です。お疲れさまでした！</div>
+      </div>
+
+      <div id="complete-summary" class="complete-summary"></div>
+
+      <button id="btn-complete-home" class="primary-btn" type="button">メニュー一覧に戻る</button>
+      <button id="btn-complete-close" class="secondary-btn" type="button">LINEトーク画面に戻る</button>
     </div>
   </div>
 
@@ -581,7 +812,6 @@
     const LIFF_ID = '2013308027-diw5h6Lk';
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbyE_c83A7_OOzHzRxRmyJh8IUaarqe1Gn1-6SJITsYqQhHt4dC4kdGHoSacUNT0z7Dfhg/exec';
 
-    // Borg指数 6〜20（3列×5行の色分けパネル）
     const BORG_OPTIONS = [
       { value: 6,  short: '安静時',       full: '安静時（負担なし）', cls: 'borg-c1' },
       { value: 7,  short: '非常に楽',     full: '非常に楽である',     cls: 'borg-c1' },
@@ -610,6 +840,7 @@
     let ytApiReady = false;
     let ytPlayer = null;
     let pendingVideoId = null;
+    let videoMonitorTimer = null;
 
     window.onYouTubeIframeAPIReady = function () {
       ytApiReady = true;
@@ -626,6 +857,10 @@
       data: null,
       selectedMenu: null,
       videoEnded: false,
+      isPlaying: false,
+      isFullscreen: false,
+      maxWatchedTime: 0,
+      videoDuration: 0,
       reportMethod: '',
       selectedBorg: null,
       selectedStability: null
@@ -640,11 +875,6 @@
 
       if (window.YT && window.YT.Player) {
         ytApiReady = true;
-      }
-
-      if (!LIFF_ID || LIFF_ID === 'ここにLIFF_IDを入力') {
-        showFatalError('LIFF_ID が設定されていません。');
-        return;
       }
 
       try {
@@ -664,9 +894,7 @@
     async function loadUserData() {
       showView('loading', 'メニューを読み込んでいます...');
       try {
-        const res = await fetch(`${GAS_URL}?userId=${encodeURIComponent(state.userId)}`);
-        const json = await res.json();
-
+        const json = await fetchUserDataRaw();
         if (!json.ok) {
           showFatalError(json.error || 'データの取得に失敗しました。');
           return;
@@ -688,8 +916,13 @@
       }
     }
 
+    async function fetchUserDataRaw() {
+      const res = await fetch(`${GAS_URL}?userId=${encodeURIComponent(state.userId)}&t=${Date.now()}`);
+      return await res.json();
+    }
+
     // ==================================================
-    // ホーム画面描画（報告済み種目はその日中ロック）
+    // ホーム画面描画
     // ==================================================
     function renderHome() {
       const { user, menus, today, todayDone, todayRecords } = state.data;
@@ -700,6 +933,7 @@
       const doneCount = menus.filter(m => todayDone[m.categoryId]).length;
       document.getElementById('home-progress-label').textContent = `本日 ${doneCount} / ${total} 種目完了`;
       document.getElementById('progress-fill').style.width = total > 0 ? `${(doneCount / total) * 100}%` : '0%';
+      document.getElementById('home-all-done').classList.toggle('hidden', !(total > 0 && doneCount >= total));
 
       const listEl = document.getElementById('menu-list');
       listEl.innerHTML = '';
@@ -756,10 +990,9 @@
     }
 
     // ==================================================
-    // 詳細画面・YouTubeプレイヤー制御
+    // 詳細画面・YouTubeスキップ防止＆全画面制御
     // ==================================================
     function openDetail(menu) {
-      // 念のため再チェック
       if (state.data && state.data.todayDone && state.data.todayDone[menu.categoryId]) {
         showToast('この種目は本日すでに報告済みです');
         return;
@@ -769,6 +1002,10 @@
 
       state.selectedMenu = menu;
       state.videoEnded = false;
+      state.isPlaying = false;
+      state.isFullscreen = false;
+      state.maxWatchedTime = 0;
+      state.videoDuration = 0;
       state.selectedBorg = null;
       state.selectedStability = null;
       state.reportMethod = menu.videoId ? '' : '実施のみ';
@@ -780,17 +1017,20 @@
       document.getElementById('detail-title').textContent = menu.title;
       document.getElementById('detail-desc').textContent = menu.description;
 
-      // 動画エリアの表示切替
-      const videoWrap = document.getElementById('detail-video-wrap');
+      const videoStage = document.getElementById('detail-video-stage');
       const videoStatus = document.getElementById('detail-video-status');
       const methodSec = document.getElementById('detail-method-section');
 
       if (menu.videoId) {
-        videoWrap.classList.remove('hidden');
+        videoStage.classList.remove('hidden');
         videoStatus.classList.remove('hidden');
         videoStatus.className = 'video-status waiting';
         videoStatus.textContent = '▶ 動画を最後まで視聴すると「動画を見て実施」が押せます';
         methodSec.classList.remove('hidden');
+
+        updateVideoProgressUI(0, 0);
+        updatePlayToggleBtn();
+        updateFullscreenBtn();
         updateMethodButtons();
 
         if (ytApiReady) {
@@ -799,12 +1039,11 @@
           pendingVideoId = menu.videoId;
         }
       } else {
-        videoWrap.classList.add('hidden');
+        videoStage.classList.add('hidden');
         videoStatus.classList.add('hidden');
         methodSec.classList.add('hidden');
       }
 
-      // 評価エリアの初期化
       document.getElementById('detail-borg-section').classList.toggle('hidden', menu.evalType !== 'borg');
       document.getElementById('detail-stability-section').classList.toggle('hidden', menu.evalType !== 'stability');
 
@@ -828,23 +1067,66 @@
       ytPlayer = new YT.Player('yt-player-host', {
         videoId: videoId,
         playerVars: {
+          controls: 0,       // シークバー・倍速メニューを非表示
+          disablekb: 1,      // キーボード早送り無効
+          fs: 1,             // 全画面許可属性を有効化
           rel: 0,
           playsinline: 1,
           modestbranding: 1,
           origin: window.location.origin
         },
         events: {
+          onReady: onPlayerReady,
           onStateChange: onPlayerStateChange
         }
       });
     }
 
+    function onPlayerReady(event) {
+      const dur = (typeof event.target.getDuration === 'function') ? (event.target.getDuration() || 0) : 0;
+      state.videoDuration = dur;
+      updateVideoProgressUI(0, dur);
+    }
+
     function onPlayerStateChange(event) {
-      // YT.PlayerState.ENDED === 0
-      if (event.data === 0) {
+      const s = event.data;
+
+      if (s === 1) { // PLAYING
+        state.isPlaying = true;
+        updatePlayToggleBtn();
+        enforceNoSkip();
+        startVideoMonitor();
+      } else if (s === 2) { // PAUSED
+        state.isPlaying = false;
+        updatePlayToggleBtn();
+        enforceNoSkip();
+        stopVideoMonitor();
+      } else if (s === 3) { // BUFFERING
+        enforceNoSkip();
+      } else if (s === 0) { // ENDED
+        state.isPlaying = false;
+        updatePlayToggleBtn();
+        stopVideoMonitor();
+
+        const duration = (ytPlayer && typeof ytPlayer.getDuration === 'function')
+          ? (ytPlayer.getDuration() || state.videoDuration)
+          : state.videoDuration;
+
+        if (!state.videoEnded && duration > 0 && state.maxWatchedTime < duration - 3) {
+          ytPlayer.seekTo(state.maxWatchedTime, true);
+          ytPlayer.playVideo();
+          showToast('早送り・スキップはできません。最後まで視聴してください');
+          return;
+        }
+
         state.videoEnded = true;
+        state.maxWatchedTime = duration || state.maxWatchedTime;
         state.reportMethod = '動画視聴';
+        updateVideoProgressUI(state.maxWatchedTime, state.maxWatchedTime);
         updateMethodButtons();
+
+        // 視聴完了時に全画面中なら自動で解除して報告画面へ戻す
+        exitVideoFullscreen();
 
         const videoStatus = document.getElementById('detail-video-status');
         videoStatus.className = 'video-status completed';
@@ -854,8 +1136,143 @@
       }
     }
 
+    function toggleVideoFullscreen() {
+      if (state.isFullscreen) {
+        exitVideoFullscreen();
+        return;
+      }
+
+      const stage = document.getElementById('detail-video-stage');
+      if (!stage) return;
+
+      const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      if (typeof req === 'function') {
+        try {
+          const result = req.call(stage);
+          if (result && typeof result.catch === 'function') {
+            result.then(() => {
+              state.isFullscreen = true;
+              updateFullscreenBtn();
+            }).catch(() => {
+              enterPseudoFullscreen();
+            });
+            return;
+          }
+          state.isFullscreen = true;
+          updateFullscreenBtn();
+          return;
+        } catch (e) {
+          enterPseudoFullscreen();
+          return;
+        }
+      }
+      enterPseudoFullscreen();
+    }
+
+    function enterPseudoFullscreen() {
+      const stage = document.getElementById('detail-video-stage');
+      if (!stage) return;
+      stage.classList.add('is-fullscreen');
+      document.body.classList.add('no-scroll');
+      state.isFullscreen = true;
+      updateFullscreenBtn();
+    }
+
+    function exitVideoFullscreen() {
+      const stage = document.getElementById('detail-video-stage');
+      if (stage) stage.classList.remove('is-fullscreen');
+      document.body.classList.remove('no-scroll');
+
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fsEl) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (typeof exitFn === 'function') {
+          try { exitFn.call(document); } catch (e) {}
+        }
+      }
+      state.isFullscreen = false;
+      updateFullscreenBtn();
+    }
+
+    function handleNativeFullscreenChange() {
+      const stage = document.getElementById('detail-video-stage');
+      const nativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const pseudoFs = !!(stage && stage.classList.contains('is-fullscreen'));
+      state.isFullscreen = nativeFs || pseudoFs;
+      if (!state.isFullscreen) {
+        document.body.classList.remove('no-scroll');
+      }
+      updateFullscreenBtn();
+    }
+
+    function updateFullscreenBtn() {
+      const btn = document.getElementById('btn-video-fullscreen');
+      if (!btn) return;
+      btn.textContent = state.isFullscreen ? '✕ 閉じる' : '⛶ 全画面';
+    }
+
+    function startVideoMonitor() {
+      stopVideoMonitor();
+      videoMonitorTimer = setInterval(enforceNoSkip, 400);
+    }
+
+    function stopVideoMonitor() {
+      if (videoMonitorTimer) {
+        clearInterval(videoMonitorTimer);
+        videoMonitorTimer = null;
+      }
+    }
+
+    function enforceNoSkip() {
+      if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+
+      if (typeof ytPlayer.getPlaybackRate === 'function' && ytPlayer.getPlaybackRate() !== 1) {
+        ytPlayer.setPlaybackRate(1);
+        showToast('倍速再生はできません');
+      }
+
+      const current = ytPlayer.getCurrentTime() || 0;
+      const duration = (typeof ytPlayer.getDuration === 'function') ? (ytPlayer.getDuration() || 0) : 0;
+      if (duration > 0) state.videoDuration = duration;
+
+      if (!state.videoEnded && current > state.maxWatchedTime + 2.0) {
+        ytPlayer.seekTo(state.maxWatchedTime, true);
+        showToast('早送り・スキップはできません');
+        updateVideoProgressUI(state.maxWatchedTime, state.videoDuration);
+        return;
+      }
+
+      if (current > state.maxWatchedTime) {
+        state.maxWatchedTime = current;
+      }
+      updateVideoProgressUI(current, state.videoDuration);
+    }
+
+    function updateVideoProgressUI(current, duration) {
+      const pct = (duration > 0) ? Math.min(100, (current / duration) * 100) : 0;
+      document.getElementById('video-progress-fill').style.width = `${pct}%`;
+      document.getElementById('video-time-text').textContent =
+        `${formatSec(current)} / ${duration > 0 ? formatSec(duration) : '--:--'}`;
+    }
+
+    function updatePlayToggleBtn() {
+      const btn = document.getElementById('btn-video-toggle');
+      if (!btn) return;
+      btn.textContent = state.isPlaying ? '⏸ 停止' : '▶ 再生';
+    }
+
+    function formatSec(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
+    }
+
     function destroyYouTubePlayer() {
+      stopVideoMonitor();
+      exitVideoFullscreen();
       pendingVideoId = null;
+      state.isPlaying = false;
       if (ytPlayer) {
         try { ytPlayer.destroy(); } catch (e) {}
         ytPlayer = null;
@@ -874,6 +1291,49 @@
 
       btnVideo.classList.toggle('selected', state.reportMethod === '動画視聴');
       btnOnly.classList.toggle('selected', state.reportMethod === '実施のみ');
+    }
+
+    // ==================================================
+    // 報告完了画面の描画
+    // ==================================================
+    function renderCompleteView(record) {
+      const menus = (state.data && state.data.menus) ? state.data.menus : [];
+      const todayDone = (state.data && state.data.todayDone) ? state.data.todayDone : {};
+      const total = menus.length;
+      const doneCount = menus.filter(m => todayDone[m.categoryId]).length;
+      const allDone = total > 0 && doneCount >= total;
+
+      document.getElementById('complete-heading').textContent =
+        allDone ? '本日の体操が完了しました！' : '報告が完了しました！';
+      document.getElementById('complete-subtext').textContent =
+        `本日の進捗：${doneCount} / ${total} 種目完了`;
+      document.getElementById('complete-all-box').classList.toggle('hidden', !allDone);
+
+      const rows = [
+        ['種目', record.displayName],
+        ['メニュー', record.menuTitle],
+        ['実施方法', record.reportMethod]
+      ];
+      if (record.borg !== '' && record.borg !== null) {
+        const opt = BORG_OPTIONS.find(o => o.value === Number(record.borg));
+        rows.push(['きつさ（Borg）', opt ? `${opt.value}（${opt.full}）` : String(record.borg)]);
+      }
+      if (record.stability !== '' && record.stability !== null) {
+        rows.push(['達成状況', STABILITY_LABELS[record.stability] || String(record.stability)]);
+      }
+
+      document.getElementById('complete-summary').innerHTML = rows.map(([k, v]) => `
+        <div class="complete-row">
+          <span class="complete-key">${escapeHtml(k)}</span>
+          <span class="complete-val">${escapeHtml(v)}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('btn-complete-home').textContent =
+        allDone ? '本日の記録一覧を見る' : '次の体操を選ぶ（メニュー一覧へ）';
+
+      showView('complete');
+      window.scrollTo(0, 0);
     }
 
     // ==================================================
@@ -909,6 +1369,37 @@
     // イベント設定・API送信
     // ==================================================
     function bindEvents() {
+      document.addEventListener('fullscreenchange', handleNativeFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', handleNativeFullscreenChange);
+
+      // 更新ボタン
+      document.getElementById('btn-refresh').addEventListener('click', async () => {
+        await loadUserData();
+        showToast('最新状態を読み込みました');
+      });
+
+      // 動画 再生/一時停止ボタン
+      document.getElementById('btn-video-toggle').addEventListener('click', () => {
+        if (!ytPlayer) return;
+        if (state.isPlaying) {
+          ytPlayer.pauseVideo();
+        } else {
+          ytPlayer.playVideo();
+        }
+      });
+
+      // 動画 最初からボタン
+      document.getElementById('btn-video-restart').addEventListener('click', () => {
+        if (!ytPlayer) return;
+        ytPlayer.seekTo(0, true);
+        ytPlayer.playVideo();
+      });
+
+      // 動画 全画面トグルボタン
+      document.getElementById('btn-video-fullscreen').addEventListener('click', () => {
+        toggleVideoFullscreen();
+      });
+
       // 初回登録
       document.getElementById('btn-register').addEventListener('click', async () => {
         const memberId = document.getElementById('input-member-id').value.trim();
@@ -1011,15 +1502,35 @@
           }
 
           await sendLineSummaryMessage(json.record);
-
           destroyYouTubePlayer();
-          showToast('実施報告を記録しました！');
-          await loadUserData();
+
+          const refreshed = await fetchUserDataRaw();
+          if (refreshed && refreshed.ok && refreshed.registered && refreshed.active) {
+            state.data = refreshed;
+            renderHome();
+          }
+          renderCompleteView(json.record);
         } catch (err) {
           showError('detail-error', '通信エラーが発生しました。もう一度お試しください。');
         } finally {
           btn.disabled = false;
           btn.textContent = '体操完了を報告する';
+        }
+      });
+
+      // 完了画面 → 一覧へ戻る
+      document.getElementById('btn-complete-home').addEventListener('click', () => {
+        renderHome();
+        showView('home');
+        window.scrollTo(0, 0);
+      });
+
+      // 完了画面 → LINEトークへ戻る
+      document.getElementById('btn-complete-close').addEventListener('click', () => {
+        if (liff.isInClient()) {
+          liff.closeWindow();
+        } else {
+          showToast('LINEアプリ内で開いた場合はここで画面が閉じます');
         }
       });
     }
@@ -1056,7 +1567,7 @@
     // UIユーティリティ
     // ==================================================
     function showView(name, loadingText) {
-      ['loading', 'error', 'register', 'home', 'detail'].forEach(v => {
+      ['loading', 'error', 'register', 'home', 'detail', 'complete'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
       });
       if (name === 'loading' && loadingText) {
