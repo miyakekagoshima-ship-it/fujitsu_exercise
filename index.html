@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>今日の体操・実施報告</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
   <style>
     :root {
       --primary: #06c755;
@@ -13,7 +14,7 @@
       --card: #ffffff;
       --text: #1f2937;
       --sub: #6b7280;
-      --border: #e5e7eb;
+      --border: #d1d5db;
       --danger: #dc2626;
       --done-bg: #ecfdf5;
       --done-text: #047857;
@@ -64,7 +65,7 @@
     .progress-bar-wrap {
       margin-top: 12px;
       background: #e5e7eb;
-      height: 10px;
+      height: 12px;
       border-radius: 999px;
       overflow: hidden;
     }
@@ -96,8 +97,11 @@
     .menu-card:active { transform: scale(0.985); }
     .menu-card.done {
       border-color: #a7f3d0;
-      background: #fcfffd;
+      background: #f3f7f5;
+      cursor: not-allowed;
+      opacity: 0.85;
     }
+    .menu-card.done:active { transform: none; }
     .menu-card-head {
       display: flex;
       justify-content: space-between;
@@ -156,9 +160,17 @@
     }
     .today-summary {
       margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
       font-size: 13px;
       color: var(--done-text);
-      font-weight: 600;
+      font-weight: 700;
+    }
+    .locked-note {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 2px;
+      font-weight: 500;
     }
 
     /* 詳細・報告画面 */
@@ -201,23 +213,43 @@
       overflow: hidden;
       border-radius: 10px;
       background: #000;
-      margin: 14px 0;
+      margin: 14px 0 8px;
     }
-    .video-wrap iframe {
+    .video-wrap iframe,
+    .video-wrap > div {
       position: absolute;
       top: 0; left: 0;
       width: 100%; height: 100%;
       border: 0;
     }
-    .section-label {
-      font-size: 16px;
+    .video-status {
+      font-size: 14px;
       font-weight: 700;
-      margin: 18px 0 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .video-status.waiting {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .video-status.completed {
+      background: var(--done-bg);
+      color: var(--done-text);
+      border: 1px solid #a7f3d0;
+    }
+
+    .section-label {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 18px 0 8px;
     }
     .section-hint {
       font-size: 13px;
       color: var(--sub);
-      margin: -6px 0 10px;
+      margin: -4px 0 10px;
     }
 
     /* 報告方法 2択 */
@@ -230,61 +262,93 @@
       border: 2px solid var(--border);
       background: #fff;
       border-radius: 12px;
-      padding: 12px 10px;
+      padding: 12px 8px;
       font-size: 15px;
       font-weight: 700;
       color: var(--text);
       cursor: pointer;
       text-align: center;
+      line-height: 1.3;
+    }
+    .choice-btn .btn-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      margin-top: 4px;
+      color: var(--sub);
     }
     .choice-btn.selected {
       border-color: var(--primary);
       background: var(--done-bg);
       color: var(--done-text);
     }
+    .choice-btn:disabled {
+      background: #f3f4f6;
+      color: #9ca3af;
+      border-color: #e5e7eb;
+      cursor: not-allowed;
+    }
 
-    /* Borg 6-20 リスト */
-    .borg-list {
-      display: flex;
-      flex-direction: column;
+    /* 高齢者向け Borg 6-20 3列×5行グリッド */
+    .borg-selected-banner {
+      background: #f9fafb;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--sub);
+    }
+    .borg-selected-banner.active {
+      background: var(--done-bg);
+      border-color: var(--primary);
+      color: var(--done-text);
+      font-size: 19px;
+    }
+    .borg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
-    .borg-item {
+    .borg-tile {
       display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      border: 2px solid var(--border);
-      background: #fff;
-      border-radius: 12px;
-      padding: 11px 14px;
-      cursor: pointer;
-      text-align: left;
-      font-size: 16px;
-      color: var(--text);
-    }
-    .borg-num {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      display: inline-flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      min-height: 64px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+    .borg-tile:active { transform: scale(0.96); }
+    .borg-tile-num {
+      font-size: 22px;
       font-weight: 800;
-      font-size: 17px;
-      flex-shrink: 0;
+      line-height: 1.1;
     }
-    .borg-lv-easy { background: #dbeafe; color: #1e40af; }
-    .borg-lv-light { background: #dcfce7; color: #166534; }
-    .borg-lv-mod { background: #fef9c3; color: #854d0e; }
-    .borg-lv-hard { background: #ffedd5; color: #9a3412; }
-    .borg-lv-max { background: #fee2e2; color: #991b1b; }
-    .borg-item.selected {
-      border-color: var(--primary);
-      background: var(--done-bg);
-      box-shadow: 0 0 0 2px rgba(6, 199, 85, 0.2);
+    .borg-tile-text {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 3px;
+      line-height: 1.15;
     }
-    .borg-label { font-weight: 700; }
+    /* きつさ段階の色分け */
+    .borg-c1 { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .borg-c2 { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+    .borg-c3 { background: #fefce8; color: #854d0e; border-color: #fde047; }
+    .borg-c4 { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+    .borg-c5 { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+    .borg-tile.selected {
+      border: 3px solid #111827;
+      box-shadow: 0 0 0 3px rgba(6, 199, 85, 0.35);
+      transform: scale(1.03);
+    }
 
     /* バランス3択 */
     .stability-list {
@@ -406,7 +470,7 @@
     <!-- エラー・停止画面 -->
     <div id="view-error" class="center-box hidden">
       <h2 style="margin-top:0;color:var(--danger);">お知らせ</h2>
-      <p id="fatal-error-text" style="font-size:15px;"></p>
+      <p id="fatal-error-text" style="font-size:15px;white-space:pre-line;"></p>
       <button class="primary-btn" onclick="location.reload()">再読み込み</button>
     </div>
 
@@ -454,23 +518,33 @@
 
         <!-- YouTube動画（URLがある場合のみ表示） -->
         <div id="detail-video-wrap" class="video-wrap hidden">
-          <iframe id="detail-video-iframe" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <div id="yt-player-host"></div>
+        </div>
+        <div id="detail-video-status" class="video-status waiting hidden">
+          ▶ 動画を最後まで視聴すると「動画を見て実施」が押せます
         </div>
 
         <!-- 報告方法（動画がある場合のみ表示） -->
         <div id="detail-method-section" class="hidden">
           <div class="section-label">実施方法</div>
           <div class="method-grid">
-            <button type="button" class="choice-btn" data-method="動画視聴">動画を見て実施</button>
-            <button type="button" class="choice-btn" data-method="実施のみ">動画なしで実施</button>
+            <button type="button" id="btn-method-video" class="choice-btn" data-method="動画視聴" disabled>
+              動画を見て実施
+              <span id="method-video-sub" class="btn-sub">視聴完了後に押せます</span>
+            </button>
+            <button type="button" id="btn-method-only" class="choice-btn" data-method="実施のみ">
+              動画なしで実施
+              <span class="btn-sub">覚えて行った方はこちら</span>
+            </button>
           </div>
         </div>
 
-        <!-- Borg 6-20 入力エリア -->
+        <!-- Borg 6-20 入力エリア（3列×5行 1画面パネル） -->
         <div id="detail-borg-section" class="hidden">
           <div class="section-label">きつさ（Borg指数：6〜20）</div>
-          <div class="section-hint">体操を終えたときの主観的なきつさを1つ選んでください。</div>
-          <div id="borg-list" class="borg-list"></div>
+          <div class="section-hint">体操を終えたときのきつさに近い番号を1つ押してください。</div>
+          <div id="borg-selected-banner" class="borg-selected-banner">まだ選ばれていません</div>
+          <div id="borg-grid" class="borg-grid"></div>
         </div>
 
         <!-- バランス安定達成度 入力エリア -->
@@ -502,28 +576,28 @@
 
   <script>
     // ==================================================
-    // 設定エリア（LIFF_ID のみステップ5で発行した値に書き換えてください）
+    // 設定エリア
     // ==================================================
     const LIFF_ID = '2013308027-diw5h6Lk';
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbyE_c83A7_OOzHzRxRmyJh8IUaarqe1Gn1-6SJITsYqQhHt4dC4kdGHoSacUNT0z7Dfhg/exec';
 
-    // Borg指数 6〜20 の表示定義
+    // Borg指数 6〜20（3列×5行の色分けパネル）
     const BORG_OPTIONS = [
-      { value: 6,  label: '6（安静時・まったく負担なし）', cls: 'borg-lv-easy' },
-      { value: 7,  label: '非常に楽である', cls: 'borg-lv-easy' },
-      { value: 8,  label: '', cls: 'borg-lv-easy' },
-      { value: 9,  label: 'かなり楽である', cls: 'borg-lv-light' },
-      { value: 10, label: '', cls: 'borg-lv-light' },
-      { value: 11, label: '楽である', cls: 'borg-lv-light' },
-      { value: 12, label: '', cls: 'borg-lv-mod' },
-      { value: 13, label: 'ややきつい', cls: 'borg-lv-mod' },
-      { value: 14, label: '', cls: 'borg-lv-mod' },
-      { value: 15, label: 'きつい', cls: 'borg-lv-hard' },
-      { value: 16, label: '', cls: 'borg-lv-hard' },
-      { value: 17, label: 'かなりきつい', cls: 'borg-lv-hard' },
-      { value: 18, label: '', cls: 'borg-lv-max' },
-      { value: 19, label: '非常にきつい', cls: 'borg-lv-max' },
-      { value: 20, label: '限界（これ以上できない）', cls: 'borg-lv-max' }
+      { value: 6,  short: '安静時',       full: '安静時（負担なし）', cls: 'borg-c1' },
+      { value: 7,  short: '非常に楽',     full: '非常に楽である',     cls: 'borg-c1' },
+      { value: 8,  short: '',             full: '7と9の間',           cls: 'borg-c1' },
+      { value: 9,  short: 'かなり楽',     full: 'かなり楽である',     cls: 'borg-c2' },
+      { value: 10, short: '',             full: '9と11の間',          cls: 'borg-c2' },
+      { value: 11, short: '楽である',     full: '楽である',           cls: 'borg-c2' },
+      { value: 12, short: '',             full: '11と13の間',         cls: 'borg-c3' },
+      { value: 13, short: 'ややきつい',   full: 'ややきつい',         cls: 'borg-c3' },
+      { value: 14, short: '',             full: '13と15の間',         cls: 'borg-c3' },
+      { value: 15, short: 'きつい',       full: 'きつい',             cls: 'borg-c4' },
+      { value: 16, short: '',             full: '15と17の間',         cls: 'borg-c4' },
+      { value: 17, short: 'かなりきつい', full: 'かなりきつい',       cls: 'borg-c4' },
+      { value: 18, short: '',             full: '17と19の間',         cls: 'borg-c5' },
+      { value: 19, short: '非常にきつい', full: '非常にきつい',       cls: 'borg-c5' },
+      { value: 20, short: '限界',         full: '限界（これ以上無理）', cls: 'borg-c5' }
     ];
 
     const STABILITY_LABELS = {
@@ -532,12 +606,27 @@
       1: '難しかった・できなかった'
     };
 
+    // YouTube IFrame API管理
+    let ytApiReady = false;
+    let ytPlayer = null;
+    let pendingVideoId = null;
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytApiReady = true;
+      if (pendingVideoId) {
+        const vid = pendingVideoId;
+        pendingVideoId = null;
+        mountYouTubePlayer(vid);
+      }
+    };
+
     // アプリ状態
     const state = {
       userId: '',
       data: null,
       selectedMenu: null,
-      reportMethod: '動画視聴',
+      videoEnded: false,
+      reportMethod: '',
       selectedBorg: null,
       selectedStability: null
     };
@@ -546,11 +635,15 @@
     // 初期化処理
     // ==================================================
     window.addEventListener('DOMContentLoaded', async () => {
-      buildBorgList();
+      buildBorgGrid();
       bindEvents();
 
-      if (!LIFF_ID || LIFF_ID === '2009895376-mLrTnRCA') {
-        showFatalError('LIFF_ID が設定されていません。index.html 内の LIFF_ID を設定してください。');
+      if (window.YT && window.YT.Player) {
+        ytApiReady = true;
+      }
+
+      if (!LIFF_ID || LIFF_ID === 'ここにLIFF_IDを入力') {
+        showFatalError('LIFF_ID が設定されていません。');
         return;
       }
 
@@ -596,7 +689,7 @@
     }
 
     // ==================================================
-    // 画面描画
+    // ホーム画面描画（報告済み種目はその日中ロック）
     // ==================================================
     function renderHome() {
       const { user, menus, today, todayDone, todayRecords } = state.data;
@@ -621,14 +714,21 @@
         const lvClass = menu.categoryId === 'flex' ? 'lv-badge common' : 'lv-badge';
 
         let summaryHtml = '';
-        if (isDone && rec) {
-          if (menu.evalType === 'borg' && rec.borg !== null) {
-            summaryHtml = `<div class="today-summary">本日の記録：Borg ${rec.borg}（${escapeHtml(rec.method)}）</div>`;
-          } else if (menu.evalType === 'stability' && rec.stability !== null) {
-            summaryHtml = `<div class="today-summary">本日の記録：${escapeHtml(STABILITY_LABELS[rec.stability] || '')}</div>`;
-          } else {
-            summaryHtml = `<div class="today-summary">本日の実施を記録済みです</div>`;
+        if (isDone) {
+          let recText = '本日の実施を記録済みです';
+          if (rec) {
+            if (menu.evalType === 'borg' && rec.borg !== null) {
+              recText = `本日の記録：Borg ${rec.borg}（${escapeHtml(rec.method)}）`;
+            } else if (menu.evalType === 'stability' && rec.stability !== null) {
+              recText = `本日の記録：${escapeHtml(STABILITY_LABELS[rec.stability] || '')}`;
+            }
           }
+          summaryHtml = `
+            <div class="today-summary">
+              ${recText}
+              <div class="locked-note">※本日は報告済みのため、明日から再度実施できます</div>
+            </div>
+          `;
         }
 
         card.innerHTML = `
@@ -637,22 +737,41 @@
               <span class="cat-name">${escapeHtml(menu.displayName)}</span>
               <span class="${lvClass}">${lvText}</span>
             </div>
-            <span class="status-badge ${isDone ? 'done' : 'todo'}">${isDone ? '✅ 報告済' : '未報告'}</span>
+            <span class="status-badge ${isDone ? 'done' : 'todo'}">${isDone ? '✅ 本日完了' : '未報告'}</span>
           </div>
           <div class="menu-title">${escapeHtml(menu.title)}</div>
           <p class="menu-sub">${escapeHtml(menu.description)}</p>
           ${summaryHtml}
         `;
-        card.addEventListener('click', () => openDetail(menu));
+
+        card.addEventListener('click', () => {
+          if (isDone) {
+            showToast('この種目は本日すでに報告済みです');
+            return;
+          }
+          openDetail(menu);
+        });
         listEl.appendChild(card);
       });
     }
 
+    // ==================================================
+    // 詳細画面・YouTubeプレイヤー制御
+    // ==================================================
     function openDetail(menu) {
+      // 念のため再チェック
+      if (state.data && state.data.todayDone && state.data.todayDone[menu.categoryId]) {
+        showToast('この種目は本日すでに報告済みです');
+        return;
+      }
+
+      destroyYouTubePlayer();
+
       state.selectedMenu = menu;
+      state.videoEnded = false;
       state.selectedBorg = null;
       state.selectedStability = null;
-      state.reportMethod = menu.videoId ? '動画視聴' : '実施のみ';
+      state.reportMethod = menu.videoId ? '' : '実施のみ';
 
       document.getElementById('detail-cat-name').textContent = menu.displayName;
       const lvBadge = document.getElementById('detail-lv-badge');
@@ -663,25 +782,37 @@
 
       // 動画エリアの表示切替
       const videoWrap = document.getElementById('detail-video-wrap');
-      const iframe = document.getElementById('detail-video-iframe');
+      const videoStatus = document.getElementById('detail-video-status');
       const methodSec = document.getElementById('detail-method-section');
 
       if (menu.videoId) {
-        iframe.src = `https://www.youtube.com/embed/${menu.videoId}?rel=0&playsinline=1`;
         videoWrap.classList.remove('hidden');
+        videoStatus.classList.remove('hidden');
+        videoStatus.className = 'video-status waiting';
+        videoStatus.textContent = '▶ 動画を最後まで視聴すると「動画を見て実施」が押せます';
         methodSec.classList.remove('hidden');
         updateMethodButtons();
+
+        if (ytApiReady) {
+          mountYouTubePlayer(menu.videoId);
+        } else {
+          pendingVideoId = menu.videoId;
+        }
       } else {
-        iframe.src = '';
         videoWrap.classList.add('hidden');
+        videoStatus.classList.add('hidden');
         methodSec.classList.add('hidden');
       }
 
-      // 評価エリアの表示切替
+      // 評価エリアの初期化
       document.getElementById('detail-borg-section').classList.toggle('hidden', menu.evalType !== 'borg');
       document.getElementById('detail-stability-section').classList.toggle('hidden', menu.evalType !== 'stability');
 
-      document.querySelectorAll('.borg-item').forEach(el => el.classList.remove('selected'));
+      document.querySelectorAll('.borg-tile').forEach(el => el.classList.remove('selected'));
+      const banner = document.getElementById('borg-selected-banner');
+      banner.classList.remove('active');
+      banner.textContent = 'まだ選ばれていません';
+
       document.querySelectorAll('.stability-btn').forEach(el => el.classList.remove('selected'));
       hideError('detail-error');
 
@@ -689,31 +820,88 @@
       window.scrollTo(0, 0);
     }
 
-    function buildBorgList() {
-      const wrap = document.getElementById('borg-list');
-      wrap.innerHTML = '';
-      BORG_OPTIONS.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'borg-item';
-        btn.dataset.borg = String(opt.value);
-        btn.innerHTML = `
-          <span class="borg-num ${opt.cls}">${opt.value}</span>
-          <span class="borg-label">${opt.label || '（中間）'}</span>
-        `;
-        btn.addEventListener('click', () => {
-          state.selectedBorg = opt.value;
-          document.querySelectorAll('.borg-item').forEach(el => el.classList.remove('selected'));
-          btn.classList.add('selected');
-          hideError('detail-error');
-        });
-        wrap.appendChild(btn);
+    function mountYouTubePlayer(videoId) {
+      destroyYouTubePlayer();
+      const wrap = document.getElementById('detail-video-wrap');
+      wrap.innerHTML = '<div id="yt-player-host"></div>';
+
+      ytPlayer = new YT.Player('yt-player-host', {
+        videoId: videoId,
+        playerVars: {
+          rel: 0,
+          playsinline: 1,
+          modestbranding: 1,
+          origin: window.location.origin
+        },
+        events: {
+          onStateChange: onPlayerStateChange
+        }
       });
     }
 
+    function onPlayerStateChange(event) {
+      // YT.PlayerState.ENDED === 0
+      if (event.data === 0) {
+        state.videoEnded = true;
+        state.reportMethod = '動画視聴';
+        updateMethodButtons();
+
+        const videoStatus = document.getElementById('detail-video-status');
+        videoStatus.className = 'video-status completed';
+        videoStatus.textContent = '✅ 動画の視聴が完了しました！「動画を見て実施」が選択されました';
+        hideError('detail-error');
+        showToast('動画の視聴が完了しました！');
+      }
+    }
+
+    function destroyYouTubePlayer() {
+      pendingVideoId = null;
+      if (ytPlayer) {
+        try { ytPlayer.destroy(); } catch (e) {}
+        ytPlayer = null;
+      }
+      const wrap = document.getElementById('detail-video-wrap');
+      if (wrap) wrap.innerHTML = '<div id="yt-player-host"></div>';
+    }
+
     function updateMethodButtons() {
-      document.querySelectorAll('[data-method]').forEach(btn => {
-        btn.classList.toggle('selected', btn.dataset.method === state.reportMethod);
+      const btnVideo = document.getElementById('btn-method-video');
+      const subVideo = document.getElementById('method-video-sub');
+      const btnOnly = document.getElementById('btn-method-only');
+
+      btnVideo.disabled = !state.videoEnded;
+      subVideo.textContent = state.videoEnded ? '視聴完了済み' : '視聴完了後に押せます';
+
+      btnVideo.classList.toggle('selected', state.reportMethod === '動画視聴');
+      btnOnly.classList.toggle('selected', state.reportMethod === '実施のみ');
+    }
+
+    // ==================================================
+    // 高齢者向け Borg 3列×5行グリッド生成
+    // ==================================================
+    function buildBorgGrid() {
+      const grid = document.getElementById('borg-grid');
+      grid.innerHTML = '';
+      BORG_OPTIONS.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `borg-tile ${opt.cls}`;
+        btn.dataset.borg = String(opt.value);
+        btn.innerHTML = `
+          <span class="borg-tile-num">${opt.value}</span>
+          <span class="borg-tile-text">${opt.short || '・'}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedBorg = opt.value;
+          document.querySelectorAll('.borg-tile').forEach(el => el.classList.remove('selected'));
+          btn.classList.add('selected');
+
+          const banner = document.getElementById('borg-selected-banner');
+          banner.classList.add('active');
+          banner.textContent = `選択中：${opt.value}（${opt.full}）`;
+          hideError('detail-error');
+        });
+        grid.appendChild(btn);
       });
     }
 
@@ -755,17 +943,23 @@
 
       // 戻るボタン
       document.getElementById('btn-back').addEventListener('click', () => {
-        document.getElementById('detail-video-iframe').src = ''; // 再生停止
+        destroyYouTubePlayer();
         showView('home');
         window.scrollTo(0, 0);
       });
 
       // 実施方法の切替
-      document.querySelectorAll('[data-method]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.reportMethod = btn.dataset.method;
-          updateMethodButtons();
-        });
+      document.getElementById('btn-method-video').addEventListener('click', () => {
+        if (!state.videoEnded) return;
+        state.reportMethod = '動画視聴';
+        updateMethodButtons();
+        hideError('detail-error');
+      });
+
+      document.getElementById('btn-method-only').addEventListener('click', () => {
+        state.reportMethod = '実施のみ';
+        updateMethodButtons();
+        hideError('detail-error');
       });
 
       // バランス安定達成度の選択
@@ -783,12 +977,16 @@
         const menu = state.selectedMenu;
         if (!menu) return;
 
+        if (menu.videoId && !state.reportMethod) {
+          showError('detail-error', '動画を最後まで視聴するか、「動画なしで実施」を選んでください。');
+          return;
+        }
         if (menu.evalType === 'borg' && state.selectedBorg === null) {
-          showError('detail-error', 'きつさ（Borg指数：6〜20）を選択してください。');
+          showError('detail-error', 'きつさ（Borg指数：6〜20）を1つ選んでください。');
           return;
         }
         if (menu.evalType === 'stability' && state.selectedStability === null) {
-          showError('detail-error', '達成状況を選択してください。');
+          showError('detail-error', '達成状況を1つ選んでください。');
           return;
         }
 
@@ -802,7 +1000,7 @@
             action: 'log',
             userId: state.userId,
             categoryId: menu.categoryId,
-            reportMethod: state.reportMethod,
+            reportMethod: state.reportMethod || '実施のみ',
             borg: state.selectedBorg,
             stability: state.selectedStability
           });
@@ -812,10 +1010,9 @@
             return;
           }
 
-          // LINEトーク画面へ確認メッセージを送信（失敗しても続行）
           await sendLineSummaryMessage(json.record);
 
-          document.getElementById('detail-video-iframe').src = '';
+          destroyYouTubePlayer();
           showToast('実施報告を記録しました！');
           await loadUserData();
         } catch (err) {
@@ -840,7 +1037,7 @@
       if (!liff.isInClient() || !record) return;
       try {
         const lines = [
-          `【体操完了報告】`,
+          '【体操完了報告】',
           `${record.displayName}：${record.menuTitle}`
         ];
         if (record.borg !== '' && record.borg !== null) {
@@ -851,7 +1048,6 @@
         }
         await liff.sendMessages([{ type: 'text', text: lines.join('\n') }]);
       } catch (e) {
-        // chat_message.write未許可やブラウザ起動時は無視して正常終了
         console.log('LINEメッセージ送信スキップ:', e);
       }
     }
@@ -899,7 +1095,6 @@
       div.textContent = String(str || '');
       return div.innerHTML;
     }
-
   </script>
 </body>
 </html>
